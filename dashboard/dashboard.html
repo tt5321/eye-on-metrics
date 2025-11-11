@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Eye on Metrics</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    table {
+      border-collapse: collapse;
+      width: 80%;
+      margin-bottom: 20px;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      text-align: center;
+    }
+    th {
+      background-color: #f2f2f2;
+    }
+    canvas {
+      max-width: 80%;
+    }
+  </style>
+</head>
+<body>
+  <h2 style="text-align:center;">Metrics Dashboard</h2>
+  <table id="metricsTable">
+    <thead>
+      <tr>
+        <th>Hostname</th>
+        <th>CPU (%)</th>
+        <th>CPU Timestamp</th>
+        <th>Memory (%)</th>
+        <th>Memory Timestamp</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <canvas id="cpuChart"></canvas>
+  <canvas id="memoryChart"></canvas>
+
+  <script src="config.js"></script>
+  <script src="dashboard.js"></script>
+</body>
+</html>
