@@ -111,7 +111,6 @@ func main() {
 }
 
 func initConfig() {
-	// godotenv.Load()
 	// get aggregator URL from the environment
 	aggregatorURL := os.Getenv("AGGREGATOR_URL")
 	aggregatorAddress = fmt.Sprintf("http://%s:8080/collector", aggregatorURL)
