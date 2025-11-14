@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Declare the base image
-FROM golang:1.25.1 AS build-stage
+FROM --platform=linux/amd64 golang:1.25.1 AS build-stage
 
 # Set destination for COPY
 WORKDIR /app
@@ -14,18 +14,18 @@ RUN go mod download
 COPY *.go ./
 
 # Build the application
-RUN CGO_ENABLED=0 GOOS=linux go build -o /eye-on-metrics-aggregator
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /eye-on-metrics-collector
 
 # Deploy the application binary into a lean image
-FROM gcr.io/distroless/base-debian11 AS build-release-stage
+FROM --platform=linux/amd64 gcr.io/distroless/base-debian11 AS build-release-stage
 WORKDIR /
-COPY --from=build-stage /eye-on-metrics-aggregator /eye-on-metrics-aggregator
+COPY --from=build-stage /eye-on-metrics-collector /eye-on-metrics-collector
 
 # Document in the Dockerfile what ports the application is going to listen on by default.
-EXPOSE 8080
+EXPOSE 80
 
 # Use a non-root user to run the application
 USER nonroot:nonroot
 
 # Run the application
-ENTRYPOINT ["/eye-on-metrics-aggregator"]
+ENTRYPOINT ["/eye-on-metrics-collector"]
