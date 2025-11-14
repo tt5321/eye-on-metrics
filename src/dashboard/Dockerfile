@@ -1,4 +1,4 @@
-FROM nginx:alpine
+FROM --platform=linux/amd64 nginx:alpine
 
 # copy static files
 COPY dashboard.html /usr/share/nginx/html/
