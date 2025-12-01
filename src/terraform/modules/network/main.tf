@@ -11,10 +11,12 @@ data "aws_subnets" "default" {
   }
 }
 
-# Create a security group to allow HTTP to your container port
-resource "aws_security_group" "collector" {
-  name        = "${var.collector_service_name}-sg"
-  description = "Collector SG - only allow access to aggregator"
+# Create a security group to allow HTTP to each of your service
+resource "aws_security_group" "service" {
+  for_each = var.services
+
+  name        = "${var.project_name}-${each.key}-sg"
+  description = "Security group for ${each.key}"
   vpc_id      = data.aws_vpc.default.id
 
   egress {
@@ -24,21 +26,29 @@ resource "aws_security_group" "collector" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 
-  ingress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = []   # disalow any incoming traffic
+  dynamic "ingress" {
+    for_each = lookup(each.value, "container_port", 0) > 0 ? [1] : []
+    content {
+      from_port       = each.value.container_port
+      to_port         = each.value.container_port
+      protocol        = "tcp"
+      security_groups = lookup(each.value, "has_alb", false) ? [aws_security_group.alb[each.key].id] : []
+      cidr_blocks     = lookup(each.value, "has_alb", false) ? [] : ["0.0.0.0/0"]
+    }
   }
 }
 
-resource "aws_security_group" "aggregator_alb_sg" {
-  name   = "${var.aggregator_service_name}-alb-sg"
-  vpc_id = data.aws_vpc.default.id
+# Create a security group to each alb
+resource "aws_security_group" "alb" {
+  for_each = { for name, config in var.services : name => config if lookup(config, "has_alb", false) }
+
+  name        = "${var.project_name}-${each.key}-alb-sg"
+  description = "ALB security group for ${each.key}"
+  vpc_id      = data.aws_vpc.default.id
 
   ingress {
-    from_port   = var.aggregator_container_port
-    to_port     = var.aggregator_container_port
+    from_port   = each.value.container_port
+    to_port     = each.value.container_port
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
@@ -51,16 +61,17 @@ resource "aws_security_group" "aggregator_alb_sg" {
   }
 }
 
-resource "aws_security_group" "aggregator" {
-  name        = "${var.aggregator_service_name}-sg"
-  description = "Allow inbound on ${var.aggregator_container_port}"
+# security group for redis
+resource "aws_security_group" "redis" {
+  name        = "${var.project_name}-redis-sg"
+  description = "Security group for Redis"
   vpc_id      = data.aws_vpc.default.id
 
   ingress {
-    from_port   = var.aggregator_container_port
-    to_port     = var.aggregator_container_port
-    protocol    = "tcp"
-    security_groups = [aws_security_group.aggregator_alb_sg.id]
+    from_port       = 6379
+    to_port         = 6379
+    protocol        = "tcp"
+    security_groups = [aws_security_group.service["aggregator"].id]
   }
 
   egress {
@@ -68,28 +79,5 @@ resource "aws_security_group" "aggregator" {
     to_port     = 0
     protocol    = "-1"
     cidr_blocks = ["0.0.0.0/0"]
-    description = "Allow all outbound"
-  }
-}
-
-resource "aws_security_group" "dashboard" {
-  name        = "${var.dashboard_service_name}-sg"
-  description = "Allow inbound on ${var.dashboard_container_port}"
-  vpc_id      = data.aws_vpc.default.id
-
-  ingress {
-    from_port   = var.dashboard_container_port
-    to_port     = var.dashboard_container_port
-    protocol    = "tcp"
-    cidr_blocks = var.cidr_blocks
-    description = "Allow HTTP traffic"
-  }
-
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-    description = "Allow all outbound"
   }
 }

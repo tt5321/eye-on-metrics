@@ -3,13 +3,13 @@ package main
 import (
 	"bytes"
 	"encoding/json"
-	"fmt"
 	"log"
 	"net/http"
 	"os"
 	"strconv"
 	"time"
 
+	"github.com/joho/godotenv"
 	"github.com/shirou/gopsutil/v3/cpu"
 	"github.com/shirou/gopsutil/v3/mem"
 )
@@ -32,7 +32,7 @@ type TimeValuePair struct {
 }
 
 // define global variables
-var aggregatorAddress string
+var apiGatewayURL string
 var interval time.Duration
 var batchSize int
 
@@ -87,15 +87,15 @@ func main() {
 			success := false
 			for attempt := 1; attempt <= maxRetries; attempt++ {
 				client := &http.Client{Timeout: 2 * time.Second} // fail fast
-				resp, err := client.Post(aggregatorAddress, "application/json", bytes.NewBuffer(body))
+				resp, err := client.Post(apiGatewayURL, "application/json", bytes.NewBuffer(body))
 				if err != nil {
-					log.Printf("Attempt %d: Send metric to aggregator failed: %v\n", attempt, err)
+					log.Printf("Attempt %d: Send metric to aggregator API Gateway failed: %v\n", attempt, err)
 					time.Sleep(200 * time.Millisecond) // retry after 200 ms
 					continue
 				}
 				resp.Body.Close()
 				success = true
-				log.Println("Sent metric to aggregator succeeded.")
+				log.Println("Sent metric to aggregator API Gateway succeeded.")
 				break
 			}
 			if !success {
@@ -111,16 +111,20 @@ func main() {
 }
 
 func initConfig() {
+	_ = godotenv.Load() // for load from .env
+
 	// get aggregator URL from the environment
-	aggregatorURL := os.Getenv("AGGREGATOR_URL")
-	aggregatorAddress = fmt.Sprintf("http://%s:8080/collector", aggregatorURL)
+	apiGatewayURL = os.Getenv("API_GATEWAY_URL")
+	if apiGatewayURL == "" {
+		log.Fatal("failed to get environment variable: API_GATEWAY_URL")
+	}
 
 	// get interval configuration
 	intervalStr := os.Getenv("COLLECT_INTERVAL")
 	intervalSec, err := strconv.ParseFloat(intervalStr, 64)
 	if err != nil || intervalSec < 0 {
 		log.Printf("Cannot convert interval input to float format: %v, using default 0\n", err)
-		intervalSec = 0
+		intervalSec = 1 // default time
 	}
 	interval = time.Duration(intervalSec) * time.Second
 
@@ -129,7 +133,7 @@ func initConfig() {
 	batchSize, err = strconv.Atoi(batchSizeStr)
 	if err != nil || batchSize < 0 || batchSize >= maxSliceSize {
 		log.Printf("Unable to set batch size: %v, using default 5\n", err)
-		batchSize = 5 // default value
+		batchSize = 5 // default size
 	}
 }
 
