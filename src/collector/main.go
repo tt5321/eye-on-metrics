@@ -1,14 +1,16 @@
 package main
 
 import (
-	"bytes"
+	"context"
 	"encoding/json"
 	"log"
-	"net/http"
 	"os"
 	"strconv"
 	"time"
 
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	"github.com/joho/godotenv"
 	"github.com/shirou/gopsutil/v3/cpu"
 	"github.com/shirou/gopsutil/v3/mem"
@@ -32,7 +34,9 @@ type TimeValuePair struct {
 }
 
 // define global variables
-var apiGatewayURL string
+var sqsClient *sqs.Client
+var queueURL string
+var ctx = context.Background()
 var interval time.Duration
 var batchSize int
 
@@ -86,14 +90,15 @@ func main() {
 			// POST to aggregator (retry if failed until maximum retry limit is reached)
 			success := false
 			for attempt := 1; attempt <= maxRetries; attempt++ {
-				client := &http.Client{Timeout: 2 * time.Second} // fail fast
-				resp, err := client.Post(apiGatewayURL, "application/json", bytes.NewBuffer(body))
+				_, err := sqsClient.SendMessage(ctx, &sqs.SendMessageInput{
+					QueueUrl:    &queueURL,
+					MessageBody: aws.String(string(body)),
+				})
 				if err != nil {
 					log.Printf("Attempt %d: Send metric to aggregator API Gateway failed: %v\n", attempt, err)
 					time.Sleep(200 * time.Millisecond) // retry after 200 ms
 					continue
 				}
-				resp.Body.Close()
 				success = true
 				log.Println("Sent metric to aggregator API Gateway succeeded.")
 				break
@@ -113,11 +118,17 @@ func main() {
 func initConfig() {
 	_ = godotenv.Load() // for load from .env
 
-	// get aggregator URL from the environment
-	apiGatewayURL = os.Getenv("API_GATEWAY_URL")
-	if apiGatewayURL == "" {
-		log.Fatal("failed to get environment variable: API_GATEWAY_URL")
+	// get SQS configuration
+	queueURL = os.Getenv("SQS_QUEUE_URL")
+	if queueURL == "" {
+		log.Fatal("failed to get environment variable: SQS_QUEUE_URL")
 	}
+
+	cfg, err := config.LoadDefaultConfig(ctx)
+	if err != nil {
+		log.Fatalf("failed to load AWS config: %v", err)
+	}
+	sqsClient = sqs.NewFromConfig(cfg)
 
 	// get interval configuration
 	intervalStr := os.Getenv("COLLECT_INTERVAL")

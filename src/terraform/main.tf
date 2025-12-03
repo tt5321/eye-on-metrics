@@ -6,17 +6,17 @@ locals {
 
   service_environments = {
     collector = {
-      API_GATEWAY_URL  = module.api_gateway.api_endpoint
+      SQS_QUEUE_URL    = module.sqs.queue_url
       COLLECT_INTERVAL = var.collect_interval
       BATCH_SIZE       = var.batch_size
     }
     aggregator = {
-      REDIS_CLUSTER_ENDPOINT      = module.redis.endpoint
-      REDIS_CLUSTER_PORT          = module.redis.port
-      METRIC_SQS_URL              = module.sqs.queue_url
-      AGGREGATOR_GET_METRIC_LIMIT = var.aggregator_get_metric_limit
-      AGGREGATOR_PER_WORKER       = var.aggregator_per_worker
-      REDIS_MODE                  = var.redis_num_node_groups > 1 ? "cluster" : "single"
+      REDIS_CLUSTER_ENDPOINT          = module.redis.endpoint
+      REDIS_CLUSTER_PORT              = module.redis.port
+      METRIC_SQS_URL                  = module.sqs.queue_url
+      AGGREGATOR_GET_METRIC_LIMIT     = var.aggregator_get_metric_limit
+      AGGREGATOR_WORKERS_PER_INSTANCE = var.aggregator_worker_per_instance
+      REDIS_MODE                      = var.redis_num_node_groups > 1 ? "cluster" : "single"
     }
     dashboard = {
       AGGREGATOR_URL = "http://${module.alb.alb_dns_names["aggregator"]}:${var.services["aggregator"].container_port}"
@@ -43,7 +43,6 @@ module "ecr" {
   service_names = keys(var.services)
 }
 
-
 # Logging
 module "logging" {
   source            = "./modules/logging"
@@ -56,15 +55,6 @@ module "logging" {
 module "sqs" {
   source       = "./modules/sqs"
   project_name = var.project_name
-}
-
-# API Gateway
-module "api_gateway" {
-  source             = "./modules/api-gateway"
-  project_name       = var.project_name
-  sqs_queue_url      = module.sqs.queue_url
-  sqs_queue_arn      = module.sqs.queue_arn
-  execution_role_arn = data.aws_iam_role.lab_role.arn
 }
 
 # Redis

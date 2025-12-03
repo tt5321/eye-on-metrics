@@ -68,7 +68,7 @@ variable "aggregator_get_metric_limit" {
   default = "50"
 }
 
-variable "aggregator_per_worker" {
+variable "aggregator_worker_per_instance" {
   type    = string
   default = "3"
 }

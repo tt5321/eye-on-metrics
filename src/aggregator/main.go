@@ -235,7 +235,7 @@ func getEnvVar() {
 	} else {
 		defaultGetMetricLimit = 50 // default
 	}
-	configuredWorkerNum, err := strconv.Atoi(os.Getenv("AGGREGATOR_PER_WORKER"))
+	configuredWorkerNum, err := strconv.Atoi(os.Getenv("AGGREGATOR_WORKERS_PER_INSTANCE"))
 	if err == nil && configuredWorkerNum >= 1 {
 		numWorkers = configuredWorkerNum
 	} else {

@@ -9,7 +9,7 @@ A scalable CPU & memory monitoring system that collects and displays metrics fro
     terraform apply -auto-approve
     ```
     This will create an ECS cluster and deploy one aggregator, one collector, and one dashboard task.  
-    Record the "api_gateway_url", "dashboard_url"
+    Record the "api_gateway_url", "sqs_queue_url"
 2. Access the Dashboard
     Open a web browser and go to:
     ```
@@ -17,17 +17,18 @@ A scalable CPU & memory monitoring system that collects and displays metrics fro
     ```
 
 ## Add Another Local Collector
-1. Go to the test-collector directory
+1. Make sure your local machine has AWS creditials
+2. Go to the test-collector directory
     ```
     cd src/test-collector/
     ```
-2. Update environment variables
+3. Update environment variables
     Edit the .env file and set: 
     ```
-    API_GATEWAY_URL="<GATEWAY_URL>"
+    SQS_QUEUE_URL="<SQS_QUEUE_URL>"
     ```
-    Replace "<GATEWAY_URL>" with the "api_gateway_url"
-3. Run the collector locally
+    Replace "<SQS_QUEUE_URL>" with the "sqs_queue_url"
+4. Run the collector locally
     ```
     go run main.go
     ```

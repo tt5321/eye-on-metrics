@@ -1,8 +1,3 @@
-output "api_gateway_url" {
-  description = "API Gateway endpoint for collectors"
-  value       = module.api_gateway.api_endpoint
-}
-
 output "dashboard_url" {
   description = "Dashboard URL"
   value       = "http://${module.alb.alb_dns_names["dashboard"]}"
