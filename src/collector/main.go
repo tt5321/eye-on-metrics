@@ -100,7 +100,7 @@ func main() {
 					continue
 				}
 				success = true
-				log.Println("Sent metric to aggregator API Gateway succeeded.")
+				log.Println("Sent metric to aggregator sqs succeeded.")
 				break
 			}
 			if !success {
