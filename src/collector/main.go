@@ -95,12 +95,12 @@ func main() {
 					MessageBody: aws.String(string(body)),
 				})
 				if err != nil {
-					log.Printf("Attempt %d: Send metric to aggregator API Gateway failed: %v\n", attempt, err)
+					log.Printf("Attempt %d: Send metric to aggregator SQS failed: %v\n", attempt, err)
 					time.Sleep(200 * time.Millisecond) // retry after 200 ms
 					continue
 				}
 				success = true
-				log.Println("Sent metric to aggregator sqs succeeded.")
+				log.Println("Sent metric to aggregator SQS succeeded.")
 				break
 			}
 			if !success {
