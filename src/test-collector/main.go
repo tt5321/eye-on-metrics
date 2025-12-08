@@ -1,15 +1,16 @@
 package main
 
 import (
-	"bytes"
+	"context"
 	"encoding/json"
-	"fmt"
 	"log"
-	"net/http"
 	"os"
 	"strconv"
 	"time"
 
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	"github.com/joho/godotenv"
 	"github.com/shirou/gopsutil/v3/cpu"
 	"github.com/shirou/gopsutil/v3/mem"
@@ -33,7 +34,9 @@ type TimeValuePair struct {
 }
 
 // define global variables
-var aggregatorAddress string
+var sqsClient *sqs.Client
+var queueURL string
+var ctx = context.Background()
 var interval time.Duration
 var batchSize int
 
@@ -87,16 +90,17 @@ func main() {
 			// POST to aggregator (retry if failed until maximum retry limit is reached)
 			success := false
 			for attempt := 1; attempt <= maxRetries; attempt++ {
-				client := &http.Client{Timeout: 2 * time.Second} // fail fast
-				resp, err := client.Post(aggregatorAddress, "application/json", bytes.NewBuffer(body))
+				_, err := sqsClient.SendMessage(ctx, &sqs.SendMessageInput{
+					QueueUrl:    &queueURL,
+					MessageBody: aws.String(string(body)),
+				})
 				if err != nil {
-					log.Printf("Attempt %d: Send metric to aggregator failed: %v\n", attempt, err)
+					log.Printf("Attempt %d: Send metric to aggregator SQS failed: %v\n", attempt, err)
 					time.Sleep(200 * time.Millisecond) // retry after 200 ms
 					continue
 				}
-				resp.Body.Close()
 				success = true
-				log.Println("Sent metric to aggregator succeeded.")
+				log.Println("Sent metric to aggregator SQS succeeded.")
 				break
 			}
 			if !success {
@@ -112,17 +116,26 @@ func main() {
 }
 
 func initConfig() {
-	godotenv.Load()
-	// get aggregator URL from the environment
-	aggregatorURL := os.Getenv("AGGREGATOR_URL")
-	aggregatorAddress = fmt.Sprintf("http://%s:8080/collector", aggregatorURL)
+	_ = godotenv.Load() // for load from .env
+
+	// get SQS configuration
+	queueURL = os.Getenv("SQS_QUEUE_URL")
+	if queueURL == "" {
+		log.Fatal("failed to get environment variable: SQS_QUEUE_URL")
+	}
+
+	cfg, err := config.LoadDefaultConfig(ctx)
+	if err != nil {
+		log.Fatalf("failed to load AWS config: %v", err)
+	}
+	sqsClient = sqs.NewFromConfig(cfg)
 
 	// get interval configuration
 	intervalStr := os.Getenv("COLLECT_INTERVAL")
 	intervalSec, err := strconv.ParseFloat(intervalStr, 64)
 	if err != nil || intervalSec < 0 {
 		log.Printf("Cannot convert interval input to float format: %v, using default 0\n", err)
-		intervalSec = 0
+		intervalSec = 1 // default time
 	}
 	interval = time.Duration(intervalSec) * time.Second
 
@@ -131,7 +144,7 @@ func initConfig() {
 	batchSize, err = strconv.Atoi(batchSizeStr)
 	if err != nil || batchSize < 0 || batchSize >= maxSliceSize {
 		log.Printf("Unable to set batch size: %v, using default 5\n", err)
-		batchSize = 5 // default value
+		batchSize = 5 // default size
 	}
 }
 
