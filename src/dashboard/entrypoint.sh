@@ -1,11 +1,7 @@
 #!/bin/sh
 
-# generate config.js, read environment variable `AGGREGATOR_URL`
-cat <<EOF > /usr/share/nginx/html/config.js
-window.DASHBOARD_CONFIG = {
-  aggregatorUrl: "${AGGREGATOR_URL}"
-};
-EOF
+# Replace the API address placeholder with the value of the environment variable
+sed -i "s|%%AGGREGATOR_URL%%|${AGGREGATOR_URL:-http://localhost:8080}|g" /usr/share/nginx/html/index.html
 
-# start nginx
+# Start nginx
 nginx -g 'daemon off;'

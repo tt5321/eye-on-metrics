@@ -1,12 +1,15 @@
-FROM --platform=linux/amd64 nginx:alpine
+# Build stage
+FROM node:20-alpine AS builder
+WORKDIR /app
+COPY package*.json ./
+RUN npm install
+COPY . .
+RUN npm run build
 
-# copy static files
-COPY dashboard.html /usr/share/nginx/html/
-COPY dashboard.js /usr/share/nginx/html/
-
-# copy entrypoint.sh
+# Production stage
+FROM nginx:alpine
+COPY --from=builder /app/dist /usr/share/nginx/html
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
-
-# start entrypoint script
+EXPOSE 80
 ENTRYPOINT ["/entrypoint.sh"]
