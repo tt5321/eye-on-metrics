@@ -3,10 +3,10 @@ output "dashboard_url" {
   value       = "http://${module.alb.alb_dns_names["dashboard"]}"
 }
 
-# output "aggregator_url" {
-#   description = "Aggregator ALB URL"
-#   value       = "http://${module.alb.alb_dns_names["aggregator"]}:${var.services["aggregator"].container_port}"
-# }
+output "aggregator_url" {
+  description = "Aggregator ALB URL"
+  value       = "http://${module.alb.alb_dns_names["aggregator"]}:${var.services["aggregator"].container_port}"
+}
 
 output "redis_endpoint" {
   description = "Redis cluster endpoint"
