@@ -90,3 +90,34 @@ The parameters can be configured in the  /src/terraform/variables.tf file
 
 ### History Query
 ![Demo of History Query](./img/demo-history-query.png)
+
+## Repository Structure
+```
+eye-on-metrics/
+├── src/
+│   ├── aggregator/          # Aggregator source code (Go)
+│   ├── collector/           # Collector source code (Go)
+│   ├── dashboard/           # Dashboard source code (Vue + Vite frontend)
+│   │   ├── Dockerfile
+│   │   ├── entrypoint.sh
+│   │   ├── index.html
+│   │   └── public/
+│   │   └── src/
+│   │       ├── App.vue
+│   │       ├── api/
+│   │       └── components/
+│   ├── terraform/           # Infrastructure as Code
+│   │   ├── main.tf
+│   │   ├── variables.tf
+│   │   └── modules/
+│   │       ├── alb/         # Application Load Balancer
+│   │       ├── ecr/         # Container Registry
+│   │       ├── ecs-cluster/ # ECS Cluster
+│   │       ├── ecs-service/ # ECS Services
+│   │       ├── network/     # Security Groups
+│   │       ├── redis/       # ElastiCache Redis
+│   │       └── sqs/         # Message Queue
+│   └── test-collector/      # Local collector for testing
+└── testing/                 # Performance and E2E test scipts and results
+└── img/                     # images of logo, architecture, and demo
+```
