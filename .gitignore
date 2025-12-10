@@ -18,3 +18,7 @@ __pycache__
 
 # .vscode
 .vscode/
+
+# others
+*-old
+vite.svg
