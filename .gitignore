@@ -15,3 +15,10 @@ override.tf.json
 
 # .pyc files
 __pycache__
+
+# .vscode
+.vscode/
+
+# others
+*-old
+vite.svg

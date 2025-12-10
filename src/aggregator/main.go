@@ -152,7 +152,7 @@ func getMetrics(c *gin.Context, metric string, defaultLimit int) {
 	}
 
 	var metrics []TimeValuePair
-	// Reverse the sequence (latest first)
+	// Reverse the sequence (oldest first)
 	for i := len(values) - 1; i >= 0; i-- {
 		var tvp TimeValuePair
 		if err := json.Unmarshal([]byte(values[i]), &tvp); err == nil {
