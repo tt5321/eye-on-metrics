@@ -41,7 +41,7 @@ To address this challenge, we propose "Eye on Metrics", a scalable metric monito
     terraform init
     terraform apply -auto-approve
     ```
-    This will create an ECS cluster and deploy one aggregator, one collector, and one dashboard task.  
+    This will create an ECS cluster and deploy one aggregator, one collector, and one dashboard task by default.  
     Record the "api_gateway_url", "sqs_queue_url", "dashboard_url"
 
 2. Access the Dashboard
@@ -67,6 +67,12 @@ The parameters can be configured in the  /src/terraform/variables.tf file
 |-----------|-------------|
 | `redis_num_node_groups` | Number of Redis node groups (shards) (<3 use single Redis, ≥3 use Redis Cluster) |
 | `redis_replicas_per_node_group` | Number of replicas per node group |
+
+### Services
+| Parameter | Description |
+|-----------|-------------|
+| `desired_count` | the desired number of collector, aggregator, or dashboard |
+
 ## Add Another Local Collector
 1. Make sure your local machine has AWS credentials
 2. Go to the test-collector directory
